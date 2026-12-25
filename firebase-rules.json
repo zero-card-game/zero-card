@@ -3,16 +3,27 @@
     "rooms": {
       ".read": true,
       "$code": {
-        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || data.child('t').val() < now - 60000)",
-        ".validate": "!newData.exists() || (newData.hasChildren(['host','n','max','t','uid']) && newData.child('uid').val() === auth.uid)",
-        "host": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14" },
-        "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8" },
+        ".write": "auth != null && $code.matches(/^[A-Z0-9]{4}$/) && (!data.exists() || root.child('owners').child($code).val() === auth.uid || data.child('t').val() < now - 180000)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['host','n','max','t']) && newData.parent().parent().child('owners').child($code).val() === auth.uid && newData.parent().parent().child('ownerOf').child(auth.uid).val() === $code)",
+        "host": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14 && newData.val().matches(/^[^<>&\"'`]*$/)" },
+        "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8 && newData.val() <= newData.parent().child('max').val()" },
         "max": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8" },
         "t": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
-        "uid": { ".validate": "newData.isString() && newData.val().length <= 40" },
         "tg": { ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 999" },
         "ch": { ".validate": "newData.isNumber() || newData.isBoolean()" },
         "$other": { ".validate": false }
+      }
+    },
+    "owners": {
+      "$code": {
+        ".write": "auth != null && $code.matches(/^[A-Z0-9]{4}$/) && (!data.exists() || data.val() === auth.uid || !root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('t').val() < now - 180000)",
+        ".validate": "!newData.exists() || newData.val() === auth.uid"
+      }
+    },
+    "ownerOf": {
+      "$uid": {
+        ".write": "auth != null && $uid === auth.uid && (!newData.exists() || !data.exists() || data.val() === newData.val() || !root.child('rooms').child(data.val()).exists() || root.child('rooms').child(data.val()).child('t').val() < now - 180000)",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[A-Z0-9]{4}$/))"
       }
     }
   }
